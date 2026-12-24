@@ -1,0 +1,20 @@
+// A new version must reach a phone that already has the app, without losing data.
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const src = new URL('../../', import.meta.url).pathname, dir = mkdtempSync(join(tmpdir(), 'galla-'));
+for (const f of ['public', 'tools', 'firebase.json', 'package.json']) cpSync(src + f, join(dir, f), { recursive: true });
+const { serve } = await import(join(dir, 'tools/serve.mjs'));
+await serve(5182);
+const b = await chromium.launch(), p = await b.newPage(); p.setDefaultTimeout(10000);
+await p.goto('http://localhost:5182'); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForSelector('.hero');
+await p.evaluate(async () => (await import('./js/store.js')).saveTxn({ id: 'a', type: 'sale', amount: 100, cash: 100, upi: 0, credit: 0, at: Date.now(), note: '' }));
+const f = join(dir, 'public/js/screens/home.js'); writeFileSync(f, readFileSync(f, 'utf8').replace('Aaj ki bikri', 'QWERTY BIKRI')); execFileSync('node', [join(dir, 'tools/update-sw.mjs')]);
+await p.reload(); await p.waitForSelector('#toast button'); assert.equal(await p.locator('text=QWERTY BIKRI').count(), 0, 'old version keeps working until the owner agrees');
+await p.click('#toast button'); await p.waitForSelector('text=QWERTY BIKRI');
+assert.equal(await p.evaluate(async () => (await import('./js/store.js')).ledger().list.length), 1);
+console.log('  ok  update offered, applied, data kept'); process.exit(0);

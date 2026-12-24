@@ -1,0 +1,21 @@
+rules_version = '2';
+// Each signed-in person can reach only users/{their own uid}/...
+// Records are never erased (deletes are marked with deleted:true), revisions
+// can only move forward one step at a time, and the audit trail cannot be edited.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function valid(id) {
+      let d = request.resource.data;
+      return d.id == id && d.rev is int && d.mut is string && d.dev is string
+        && d.updatedAt is number && d.deleted is bool && d.serverAt == request.time;
+    }
+    match /users/{uid}/{entity}/{id} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && valid(id) && request.resource.data.rev == 1
+        && entity in ['txns', 'customers', 'days', 'audit', 'settings'];
+      allow update: if owner(uid) && valid(id) && entity in ['txns', 'customers', 'days', 'settings']
+        && request.resource.data.rev == resource.data.rev + 1;
+    }
+  }
+}

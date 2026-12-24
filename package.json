@@ -1,0 +1,15 @@
+{
+  "name": "xyz-store-galla",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily galla, cash and udhaar app for a kirana shop (offline-first PWA)",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "update-sw": "node tools/update-sw.mjs",
+    "test": "node --test tests/unit/ledger.test.mjs",
+    "test:e2e": "node tests/e2e/app.mjs && node tests/e2e/update.mjs",
+    "test:sync": "npx firebase-tools@14 emulators:exec --only auth,firestore --project demo-galla \"node tests/e2e/sync.mjs\"",
+    "deploy": "npx firebase-tools@14 deploy"
+  }
+}
