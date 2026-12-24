@@ -4,7 +4,7 @@ import * as store from './store.js';
 import * as sync from './sync.js';
 import * as forms from './screens/forms.js';
 import * as home from './screens/home.js';
-import * as quick from './screens/quick.js';
+import * as calc from './screens/calc.js';
 import * as txns from './screens/txns.js';
 import * as udhaar from './screens/udhaar.js';
 import * as galla from './screens/galla.js';
@@ -17,13 +17,12 @@ const EDIT_AS = { sale: 'sale', oldcredit: 'udhaar', repayment: 'repay', supplie
 
 // form: true -> never redrawn behind the owner's back while they are typing
 const ROUTES = {
-  home: { tab: 'home', render: home.render },
+  home: { tab: 'home', render: () => home.render(), mount: home.mount, update: home.update },
   txns: { tab: 'txns', render: txns.render, mount: txns.mount },
   udhaar: { tab: 'udhaar', render: udhaar.render, mount: udhaar.mount },
   reports: { tab: 'reports', render: reports.render, mount: reports.mount },
   settings: { tab: 'settings', render: settings.render, mount: settings.mount, form: true },
-  quick: { form: true, render: quick.render, mount: quick.mount },
-  calc: { form: true, render: quick.renderCalc, mount: quick.mountCalc },
+  calc: { form: true, render: calc.render, mount: calc.mount },
   add: { form: true, render: (k) => forms.render(k), mount: (root, k, cid, amount) => forms.mount(root, k, null, { customerId: cid, amount }) },
   edit: { form: true,
     render: (id) => { const t = store.get('txns', id); return t ? forms.render(EDIT_AS[t.type], t) : page('Entry', empty('Entry nahi mili', 'Shayad delete ho gayi hai.'), { backTo: '#/txns' }); },
@@ -68,6 +67,7 @@ function pill() {
 /** Data changed: redraw lists, but never a form or a search box in use. */
 function refresh(source) {
   pill();
+  if (current.route.update) { current.route.update($('#screen')); return; }
   const typing = document.activeElement?.matches?.('input, select') || document.querySelector('dialog');
   if (source === 'local') { if (!current.route.form) draw(true); }
   else if (!current.route.form && !typing) draw(true);

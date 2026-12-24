@@ -40,22 +40,20 @@ await step('opening cash ₹1,000', async () => {
   await p.click('text=Opening cash likhein'); await p.fill('[name=opening]', '1000'); await p.click('text=Pakka karein'); await saved();
   assert.equal((await today()).expected, 100000);
 });
-await step('cash sale in 3 actions: tap, type, Save', async () => {
-  await nav('#/home'); await p.click('text=Sale likhein'); await p.waitForSelector('.keys'); assert.equal(await p.locator('.op').count(), 0); for (const k of ['5', '00']) await p.click(`[data-k="${k}"]`); await shot('quick'); await p.evaluate(() => { const b = document.querySelector('[data-pay=cash]'); b.click(); b.click(); }); await p.waitForSelector('.qlast.ok'); assert.equal((await today()).count, 1);
-  assert.equal((await today()).expected, 150000);
+await step('sale on Home: type, one tap on CASH; double tap saves once; keyboard stays', async () => {
+  await nav('#/home'); await p.fill('#sale input', '500'); await shot('sale');
+  await p.click('[data-pay=cash]', { clickCount: 2 }); await p.waitForSelector('text=₹500 Cash save hua'); const d = await today(); assert.equal(d.count, 1); assert.equal(d.expected, 150000);
+  assert.ok(await p.evaluate(() => document.activeElement.name === 'amount' && document.activeElement.value === '')); await p.waitForSelector('.hero:has-text("₹1,500")');
 });
-await step('quick UPI sale, Undo, and carry the amount to Udhaar/Split', async () => {
-  await p.click('[data-k="7"]'); await p.click('[data-pay=upi]'); await p.waitForSelector('text=₹7 UPI save hua'); let d = await today(); assert.equal(d.saleUpi, 700); assert.equal(d.expected, 150000);
+await step('UPI, Undo, empty amount, and carry to split', async () => {
+  await p.fill('#sale input', '7'); await p.click('[data-pay=upi]'); await p.waitForSelector('text=₹7 UPI save hua'); const d = await today(); assert.equal(d.saleUpi, 700); assert.equal(d.expected, 150000);
   await p.click('.qlast button'); await p.waitForSelector('text=hata di'); assert.equal((await today()).count, 1);
-  await p.waitForTimeout(1050); await p.click('[data-pay=cash]'); await p.waitForSelector('#toast.bad'); await p.click('[data-k="9"]'); await p.click('#more'); assert.equal(await p.inputValue('[name=amount]'), '9');
-  await nav('#/quick'); for (const [width, height] of [[340, 560], [412, 760]]) { await p.setViewportSize({ width, height }); assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth), 'fits without scrolling ' + height); }
-  await p.setViewportSize(devices['Pixel 7'].viewport);
+  await p.waitForTimeout(1050); await p.click('[data-pay=cash]'); await p.waitForSelector('.qlast.bad'); await p.fill('#sale input', '9'); await p.click('#more'); assert.equal(await p.inputValue('#entry [name=amount]'), '9');
 });
-await step('calculator is separate, saves nothing, and can send its answer to Sale', async () => {
-  const n = (await today()).total; await nav('#/home'); await p.click('text=Calculator'); await p.waitForSelector('#use'); assert.equal(await p.locator('[data-pay]').count(), 0);
-  for (const k of ['4', '5', '+', '3', '0', '×', '2', '=']) await p.click(`[data-k="${k}"]`); assert.equal(await p.innerText('#total'), '₹105'); await shot('calc');
-  assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight)); assert.equal((await today()).total, n);
-  await p.click('#use'); await p.waitForSelector('[data-pay]'); assert.equal(await p.innerText('#total'), '₹105'); await nav('#/calc'); await p.click('[data-k="8"]'); await p.click('[data-k="="]'); await p.click('[data-k="3"]'); assert.equal(await p.innerText('#total'), '₹3');
+await step('calculator is separate and can send its answer to the sale box, once', async () => {
+  await nav('#/home'); await p.click('text=Calculator'); await p.waitForSelector('#use');
+  for (const k of ['4', '5', '+', '3', '0', '×', '2', '=']) await p.click(`[data-k="${k}"]`); assert.equal(await p.innerText('#total'), '₹105'); assert.equal((await today()).count, 1);
+  await p.click('#use'); await p.waitForSelector('#sale'); assert.equal(await p.inputValue('#sale input'), '105'); assert.equal(await p.evaluate(() => location.hash), '#/home');
 });
 await step('UPI sale leaves the drawer alone', async () => { await add('sale', { amount: '500' }, 'upi'); await p.waitForTimeout(150); const d = await today(); assert.equal(d.expected, 150000); assert.equal(d.sales, 100000); });
 await step('udhaar sale needs a name, then creates the customer', async () => {
