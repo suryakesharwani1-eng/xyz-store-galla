@@ -1,0 +1,21 @@
+{
+  "name": "XYZ STORE Galla",
+  "short_name": "Galla",
+  "description": "Dukan ka galla, cash aur udhaar. Bina internet ke bhi chalta hai.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#23366b",
+  "theme_color": "#23366b",
+  "lang": "hi-Latn",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Sale likhein", "url": "./index.html#/add/sale" },
+    { "name": "Udhaar mila", "url": "./index.html#/add/repay" }
+  ]
+}
