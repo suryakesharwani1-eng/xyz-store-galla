@@ -30,7 +30,7 @@ export function render() {
     <section class="hero"><p>${fmtDay(today, { weekday: true })} · Galle mein cash hona chahiye</p><strong>${fmt(d.expected)}</strong>
       <div><span>Aaya <b>+${fmt(d.cashIn)}</b></span><span>Gaya <b>−${fmt(d.cashOut)}</b></span><span>${d.closed ? html`Gina <b>${fmt(d.actual)}</b>` : 'Galla khula hai'}</span></div></section>
     <nav class="acts" aria-label="Nayi entry">
-      ${act('#/add/sale', 'plus', 'Sale likhein', 'main')}
+      ${act('#/quick', 'plus', 'Sale likhein', 'main')}
       ${act('#/add/udhaar', 'book', 'Udhaar diya', '')}${act('#/add/repay', 'down', 'Udhaar mila', 'in')}
       ${act('#/add/supplier', 'truck', 'Supplier ko diya', 'out')}${act('#/add/expense', 'receipt', 'Kharcha', 'out')}
       ${act('#/galla/' + today, 'lock', d.closed ? 'Galla band ✓' : 'Galla band karein', 'close')}</nav>

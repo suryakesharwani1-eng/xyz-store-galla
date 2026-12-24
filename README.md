@@ -28,7 +28,7 @@ Hamesha ek hi pata aur ek hi browser istemal karein. Alag browser ka data alag h
 ## Roz ka istemal
 
 1. Subah: Home par **Opening cash** dekhein. Kal ki closing apne aap aati hai, galat ho to badlein.
-2. Din bhar: **Sale likhein → amount → Save**. Cash pehle se chuna hota hai. Bheed mein **Save + agli** dabayein.
+2. Din bhar: **Sale likhein → amount → CASH ya UPI**. Ek tap mein save, screen agli sale ke liye taiyaar. Usi keypad par jod-ghatao bhi hota hai (45+30×2). Udhaar ya split ke liye **Udhaar / Split**.
 3. Raat: **Galla band karein → cash ginkar likhein**. Kam ya zyada app batayega.
 4. Khata-bahi ka purana udhaar: **Udhaar diya → Purana baqaya**. Ye aaj ki sale mein nahi judta.
 

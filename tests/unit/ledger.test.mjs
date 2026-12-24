@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLedger, periodReport, validateTxn, lowestBalance } from '../../public/js/ledger.js';
-import { parseRupees, fmt, plain } from '../../public/js/money.js';
+import { parseRupees, fmt, plain, calc } from '../../public/js/money.js';
 import { dayKey, dayStart, fromInput, toInput, monthRange, fmtDay, fmtTime } from '../../public/js/time.js';
 
 const D = '2026-05-10', at = (day = D, h = 12) => dayStart(day) + h * 3600e3;
@@ -97,4 +97,7 @@ test('days change at midnight in India, on any phone timezone', () => {
 test('bad entries are refused', () => {
   assert.ok(validateTxn(sale(0)).length); assert.ok(validateTxn(sale(5, 0, 0, { at: Date.now() + 864e5 })).length);
   assert.ok(validateTxn(pay('supplier', 5, 'cash')).length); assert.ok(validateTxn(pay('expense', 5, 'card', { category: 'x' })).length); assert.ok(validateTxn({ type: 'zzz' }).length);
+});
+test('calculator', () => {
+  for (const [e, v] of [['', 0], ['160', 16000], ['45+30×2', 10500], ['0.1+0.2', 30], ['0.250×60', 1500], ['100÷3', 3333], ['1.005×1', 101], ['50−80', -3000], ['20+', 2000], ['10−2×3+1', 500], ['5÷0', null]]) assert.equal(calc(e), v, e);
 });
