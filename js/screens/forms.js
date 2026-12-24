@@ -149,6 +149,7 @@ export function mount(root, kind, t, preset = {}) {
     $('#cats', root).onclick = (e) => { const c = e.target.closest('.chip'); if (c) { f.category.value = c.dataset.cat; markCat(); } };
     f.category.oninput = markCat; markCat();
   }
+  if (!t && preset.amount) f.amount.value = preset.amount;
   splitInfo(); custInfo(); kindHint();
   if (!t) (preset.customerId || kind === 'sale' || kind === 'supplier' || kind === 'expense' ? f.amount : f.customer).focus();
 

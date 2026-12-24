@@ -65,7 +65,7 @@ export function filtered() {
 }
 function listHtml() {
   const list = filtered();
-  if (!list.length) return Object.values(flt).some(Boolean) ? empty('Koi entry nahi mili', 'Filter badal kar dekhein.') : empty('Abhi koi entry nahi hai', 'Pehli sale likhein, wo yahan dikhegi.', html`<a class="btn primary" href="#/add/sale">Sale likhein</a>`);
+  if (!list.length) return Object.values(flt).some(Boolean) ? empty('Koi entry nahi mili', 'Filter badal kar dekhein.') : empty('Abhi koi entry nahi hai', 'Pehli sale likhein, wo yahan dikhegi.', html`<a class="btn primary" href="#/quick">Sale likhein</a>`);
   const out = []; let cur = null;
   for (const t of list.slice(0, limit)) {
     const k = dayKey(t.at);

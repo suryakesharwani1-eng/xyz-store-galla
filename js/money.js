@@ -22,3 +22,19 @@ export function fmt(paise) {
 }
 /** Plain number for input boxes and CSV: 16050 -> "160.50", 16000 -> "160" */
 export const plain = (paise) => (paise % 100 ? (paise / 100).toFixed(2) : String(paise / 100));
+
+/** Calculator: "45+30×2" -> 10500 paise. × and ÷ go first. A trailing sign is ignored. */
+export function calc(expr) {
+  const s = expr.replace(/[÷×−+]$/, '');
+  if (!s) return 0;
+  const nums = s.split(/[÷×−+]/).map(Number), ops = s.match(/[÷×−+]/g) || [];
+  const sum = [nums[0]];
+  ops.forEach((op, i) => {
+    const n = nums[i + 1];
+    if (op === '×') sum.push(sum.pop() * n);
+    else if (op === '÷') sum.push(sum.pop() / n);
+    else sum.push(op === '−' ? -n : n);
+  });
+  const total = sum.reduce((a, b) => a + b, 0);
+  return Number.isFinite(total) ? Math.round(+(total * 100).toPrecision(13)) : null;
+}

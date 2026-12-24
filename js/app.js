@@ -4,6 +4,7 @@ import * as store from './store.js';
 import * as sync from './sync.js';
 import * as forms from './screens/forms.js';
 import * as home from './screens/home.js';
+import * as quick from './screens/quick.js';
 import * as txns from './screens/txns.js';
 import * as udhaar from './screens/udhaar.js';
 import * as galla from './screens/galla.js';
@@ -21,7 +22,8 @@ const ROUTES = {
   udhaar: { tab: 'udhaar', render: udhaar.render, mount: udhaar.mount },
   reports: { tab: 'reports', render: reports.render, mount: reports.mount },
   settings: { tab: 'settings', render: settings.render, mount: settings.mount, form: true },
-  add: { form: true, render: (k) => forms.render(k), mount: (root, k, cid) => forms.mount(root, k, null, { customerId: cid }) },
+  quick: { form: true, render: quick.render, mount: quick.mount },
+  add: { form: true, render: (k) => forms.render(k), mount: (root, k, cid, amount) => forms.mount(root, k, null, { customerId: cid, amount }) },
   edit: { form: true,
     render: (id) => { const t = store.get('txns', id); return t ? forms.render(EDIT_AS[t.type], t) : page('Entry', empty('Entry nahi mili', 'Shayad delete ho gayi hai.'), { backTo: '#/txns' }); },
     mount: (root, id) => { const t = store.get('txns', id); if (t) forms.mount(root, EDIT_AS[t.type], t); } },

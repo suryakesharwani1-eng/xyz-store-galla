@@ -121,3 +121,17 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:11px 10px;text-align:right;white-space:nowrap;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 thead th{border-top:0;color:var(--mute)}th:first-child{text-align:left;position:sticky;left:0;background:#fff}
 tbody a{color:var(--brand);text-decoration:underline;display:inline-block;padding:6px 0}.neg{color:var(--out)}
+main:has(.quick){padding:10px 12px}body:has(.quick){padding-bottom:0}
+.quick{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:430px}
+.qlast{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 6px 0 14px;border-radius:10px;background:var(--soft);font-size:15px}
+.qlast.ok{background:var(--in-bg);color:var(--in)}.qlast button{min-height:44px;padding:0 16px;border:0;background:none;font-weight:700;text-decoration:underline}
+.qshow{background:#fff;border:2px solid var(--in);border-radius:12px;padding:6px 14px;text-align:right}
+.qshow small{display:block;min-height:22px;color:var(--mute);font-size:16px;overflow-wrap:anywhere}
+.qshow output{display:block;font-size:42px;line-height:1.15;font-weight:750;white-space:nowrap;overflow:hidden}
+.keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:7px;touch-action:manipulation}
+.keys button{border:1px solid var(--line);border-radius:12px;background:#fff;font-size:26px;font-weight:650;min-height:44px;touch-action:manipulation}
+.keys button:active,.qsave .btn:active{filter:brightness(.88)}
+.keys .op{background:var(--soft);color:var(--brand)}.keys .fn{color:var(--out)}.keys .more{grid-column:span 2;font-size:16px;color:var(--warn);background:var(--warn-bg)}
+.qsave{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qsave .btn{min-height:72px;font-size:24px;font-weight:750;touch-action:manipulation}
+.btn.upi{background:#3a3a9c;border-color:#3a3a9c;color:#fff}
+#screen:has(.quick)~#toast{bottom:auto;top:66px}
