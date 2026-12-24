@@ -33,7 +33,7 @@ export function render() {
       ${act('#/quick', 'plus', 'Sale likhein', 'main')}
       ${act('#/add/udhaar', 'book', 'Udhaar diya', '')}${act('#/add/repay', 'down', 'Udhaar mila', 'in')}
       ${act('#/add/supplier', 'truck', 'Supplier ko diya', 'out')}${act('#/add/expense', 'receipt', 'Kharcha', 'out')}
-      ${act('#/galla/' + today, 'lock', d.closed ? 'Galla band ✓' : 'Galla band karein', 'close')}</nav>
+      ${act('#/calc', 'calc', 'Calculator', '')}${act('#/galla/' + today, 'lock', d.closed ? 'Galla band ✓' : 'Galla band karein', 'close')}</nav>
     ${notes}
     <h2>Aaj ki bikri</h2><section class="card">
       ${row('Total sale', d.sales, { strong: true, sub: 'Cash + UPI + Udhaar' })}

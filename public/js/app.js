@@ -23,6 +23,7 @@ const ROUTES = {
   reports: { tab: 'reports', render: reports.render, mount: reports.mount },
   settings: { tab: 'settings', render: settings.render, mount: settings.mount, form: true },
   quick: { form: true, render: quick.render, mount: quick.mount },
+  calc: { form: true, render: quick.renderCalc, mount: quick.mountCalc },
   add: { form: true, render: (k) => forms.render(k), mount: (root, k, cid, amount) => forms.mount(root, k, null, { customerId: cid, amount }) },
   edit: { form: true,
     render: (id) => { const t = store.get('txns', id); return t ? forms.render(EDIT_AS[t.type], t) : page('Entry', empty('Entry nahi mili', 'Shayad delete ho gayi hai.'), { backTo: '#/txns' }); },
