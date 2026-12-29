@@ -10,26 +10,25 @@ const base = (o) => ({ id: `t${++n}`, at: at(), createdAt: n, note: '', ...o });
 const sale = (cash, upi = 0, credit = 0, o = {}) => base({ type: 'sale', amount: (cash + upi + credit) * 100, cash: cash * 100, upi: upi * 100, credit: credit * 100, ...(credit ? { customerId: 'c1' } : {}), ...o });
 const pay = (type, rs, method, o = {}) => base({ type, amount: rs * 100, method, ...o });
 const day = (txns, days = {}, k = D) => buildLedger(txns, new Map(Object.entries(days))).day(k);
-const open1000 = { [D]: { id: D, opening: 100000 } };
 const owes = sale(0, 0, 1000);
 
-test('1. ₹500 cash sale: drawer +500', () => assert.equal(day([sale(500)], open1000).expected, 150000));
-test('2. ₹500 UPI sale: drawer unchanged', () => { const d = day([sale(0, 500)], open1000); assert.equal(d.expected, 100000); assert.equal(d.sales, 50000); });
-test('3. ₹500 udhaar sale: counts as sale, not cash', () => { const d = day([sale(0, 0, 500)], open1000); assert.equal(d.sales, 50000); assert.equal(d.expected, 100000); });
+test('1. ₹500 cash sale: drawer +500', () => assert.equal(day([sale(500)]).expected, 50000));
+test('2. ₹500 UPI sale: drawer unchanged', () => { const d = day([sale(0, 500)]); assert.equal(d.expected, 0); assert.equal(d.sales, 50000); });
+test('3. ₹500 udhaar sale: counts as sale, not cash', () => { const d = day([sale(0, 0, 500)]); assert.equal(d.sales, 50000); assert.equal(d.expected, 0); });
 test('4. ₹300 cash repayment: drawer +300, udhaar −300', () => {
-  const l = buildLedger([owes, pay('repayment', 300, 'cash', { customerId: 'c1' })], new Map(Object.entries(open1000)));
-  assert.equal(l.day(D).expected, 130000); assert.equal(l.outstanding, 70000); assert.equal(l.customers.get('c1').status, 'partial');
+  const l = buildLedger([owes, pay('repayment', 300, 'cash', { customerId: 'c1' })], new Map());
+  assert.equal(l.day(D).expected, 30000); assert.equal(l.outstanding, 70000); assert.equal(l.customers.get('c1').status, 'partial');
   assert.equal(l.day(D).sales, 100000, 'repayment is not a sale');
 });
 test('5. ₹300 UPI repayment: udhaar −300, drawer unchanged', () => {
-  const l = buildLedger([owes, pay('repayment', 300, 'upi', { customerId: 'c1' })], new Map(Object.entries(open1000)));
-  assert.equal(l.day(D).expected, 100000); assert.equal(l.outstanding, 70000);
+  const l = buildLedger([owes, pay('repayment', 300, 'upi', { customerId: 'c1' })], new Map());
+  assert.equal(l.day(D).expected, 0); assert.equal(l.outstanding, 70000);
 });
-test('6. ₹1,000 cash supplier payment: drawer −1000', () => assert.equal(day([pay('supplier', 1000, 'cash', { supplier: 'A' })], open1000).expected, 0));
-test('7. ₹1,000 UPI supplier payment: drawer unchanged', () => assert.equal(day([pay('supplier', 1000, 'upi', { supplier: 'A' })], open1000).expected, 100000));
+test('6. ₹1,000 cash supplier payment: drawer −1000', () => assert.equal(day([pay('supplier', 1000, 'cash', { supplier: 'A' })]).expected, -100000));
+test('7. ₹1,000 UPI supplier payment: drawer unchanged', () => assert.equal(day([pay('supplier', 1000, 'upi', { supplier: 'A' })]).expected, 0));
 test('8. ₹200 cash expense −200, UPI expense unchanged', () => {
-  assert.equal(day([pay('expense', 200, 'cash', { category: 'Tea' })], open1000).expected, 80000);
-  assert.equal(day([pay('expense', 200, 'upi', { category: 'Tea' })], open1000).expected, 100000);
+  assert.equal(day([pay('expense', 200, 'cash', { category: 'Tea' })]).expected, -20000);
+  assert.equal(day([pay('expense', 200, 'upi', { category: 'Tea' })]).expected, 0);
 });
 test('10. split parts must equal the total', () => {
   assert.deepEqual(validateTxn(sale(200, 0, 300)), []);
@@ -37,21 +36,21 @@ test('10. split parts must equal the total', () => {
   assert.equal(validateTxn({ ...sale(200, 0, 300), customerId: undefined }).length, 1);
 });
 test('split sale: each part goes to its own place', () => {
-  const d = day([sale(200, 100, 300)], open1000);
-  assert.deepEqual([d.sales, d.saleCash, d.saleUpi, d.saleCredit, d.expected], [60000, 20000, 10000, 30000, 120000]);
+  const d = day([sale(200, 100, 300)]);
+  assert.deepEqual([d.sales, d.saleCash, d.saleUpi, d.saleCredit, d.expected], [60000, 20000, 10000, 30000, 20000]);
 });
 test('old balance from the paper khata: udhaar yes, sale no, cash no', () => {
   const l = buildLedger([base({ type: 'oldcredit', amount: 50000, customerId: 'c1' })], new Map());
   assert.equal(l.outstanding, 50000); assert.equal(l.day(D).sales, 0); assert.equal(l.day(D).expected, 0);
 });
-test('opening is suggested from the last actual closing', () => {
-  const l = buildLedger([sale(500)], new Map([[D, { id: D, opening: 100000, actual: 145000, expectedAtClose: 150000 }]]));
-  const next = l.day('2026-05-12');
-  assert.equal(next.opening, 145000); assert.equal(next.openingSrc, 'closing'); assert.equal(l.day(D).diff, -5000);
+test('every day starts from zero; an old saved opening is ignored', () => {
+  const l = buildLedger([sale(500)], new Map([[D, { id: D, opening: 100000, actual: 145000, expectedAtClose: 150000 }], ['2026-05-11', { id: '2026-05-11', opening: 70000, actual: null }]]));
+  assert.equal(l.day(D).expected, 50000); assert.equal(l.day('2026-05-11').expected, 0); assert.equal(l.day('2026-05-12').expected, 0);
+  assert.deepEqual(l.dayKeys, [D], 'a day with only an old opening is not listed');
 });
-test('an unclosed day carries its expected cash, labelled as an estimate', () => {
-  const d = day([sale(500)], open1000, '2026-05-11');
-  assert.equal(d.opening, 150000); assert.equal(d.openingSrc, 'estimate');
+test('a day closed with the old opening is not flagged as changed, unless it was', () => {
+  const rec = { [D]: { id: D, opening: 100000, actual: 150000, expectedAtClose: 150000 } };
+  assert.equal(day([sale(500)], rec).changedSinceClose, false); assert.equal(day([sale(400)], rec).changedSinceClose, true);
 });
 test('an edit after closing is flagged; the counted cash stays', () => {
   const d = day([sale(400)], { [D]: { id: D, opening: 0, actual: 50000, expectedAtClose: 50000 } });
@@ -71,15 +70,15 @@ test('one customer overpaid does not hide what another owes', () => {
   const l = buildLedger([owes, pay('repayment', 100, 'cash', { customerId: 'c2' })], new Map());
   assert.equal(l.outstanding, 100000); assert.equal(l.customers.get('c2').status, 'over');
 });
-test('random books: next-day carry and period totals always agree', () => {
+test('random books: daily cash and period totals always agree', () => {
   const txns = [];
   for (let i = 0; i < 3000; i++) {
     const o = { at: at(`2026-0${1 + (i % 6)}-${String(1 + (i * 7) % 28).padStart(2, '0')}`, i % 24) }, r = (i * 7919) % 900 + 1;
     txns.push([() => sale(r, 0, 0, o), () => sale(1, r, 0, o), () => pay('expense', r % 90 + 1, 'cash', { category: 'x', ...o }), () => pay('supplier', r, 'upi', { supplier: 's', ...o })][i % 4]());
   }
-  const l = buildLedger(txns, new Map([['2026-01-01', { id: '2026-01-01', opening: 12345 }]]));
+  const l = buildLedger(txns, new Map());
   const net = txns.reduce((s, t) => s + (t.type === 'sale' ? t.cash : t.method === 'cash' ? -t.amount : 0), 0);
-  assert.equal(l.day('2026-07-01').opening, 12345 + net);
+  assert.equal(l.dayKeys.reduce((s, k) => s + l.day(k).expected, 0), net);
   const r = periodReport(l, '2026-01-01', '2026-12-31');
   assert.equal(r.cashIn - r.cashOut, net); assert.equal(r.total.count, 3000);
 });

@@ -22,8 +22,10 @@ const PATHS = {
 };
 export const icon = (n) => new Safe(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`);
 
+/** Zero never gets a sign: "₹0", not "−₹0". */
+export const signed = (sign, paise) => (paise ? sign : '') + fmt(paise);
 /** Coloured amount: 'in' green with +, 'out' red with −, otherwise neutral. */
-export const amt = (paise, dir) => html`<span class="amt ${dir || ''}">${dir === 'in' && paise ? '+' : dir === 'out' && paise ? '−' : ''}${fmt(paise)}</span>`;
+export const amt = (paise, dir) => html`<span class="amt ${dir || ''}">${signed({ in: '+', out: '−' }[dir] || '', paise)}</span>`;
 
 export const page = (title, body, { backTo, action } = {}) => html`
   <header class="bar">

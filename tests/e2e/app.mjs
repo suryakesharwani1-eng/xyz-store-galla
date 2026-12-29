@@ -35,19 +35,15 @@ const add = async (kind, fields, seg) => {
 };
 const shot = async (n) => { await p.waitForTimeout(50); await p.screenshot({ path: `${shots}${n}.png`, fullPage: true }); };
 
-await step('empty home asks for opening cash', async () => { await p.waitForSelector('text=Opening cash likhein'); });
-await step('opening cash ₹1,000', async () => {
-  await p.click('text=Opening cash likhein'); await p.fill('[name=opening]', '1000'); await p.click('text=Pakka karein'); await saved();
-  assert.equal((await today()).expected, 100000);
-});
+await step('home has no opening cash, and zero has no sign', async () => { await p.waitForSelector('.hero:has-text("Gaya ₹0")'); assert.equal(await p.locator('text=/opening/i').count(), 0); });
 await step('sale on Home: type, one tap on CASH; double tap saves once; keyboard stays', async () => {
   await nav('#/home'); await p.fill('#sale input', '1500'); assert.match(await p.innerText('[data-pay=upi]'), /₹1,500/); await p.fill('#sale input', '500'); assert.match(await p.innerText('[data-pay=cash]'), /₹500/); await shot('sale');
-  await p.click('[data-pay=cash]', { clickCount: 2 }); await p.waitForSelector('text=₹500 Cash save hua'); const d = await today(); assert.equal(d.count, 1); assert.equal(d.expected, 150000);
-  assert.ok(await p.evaluate(() => document.activeElement.name === 'amount' && document.activeElement.value === '')); await p.waitForSelector('.hero:has-text("₹1,500")');
+  await p.click('[data-pay=cash]', { clickCount: 2 }); await p.waitForSelector('text=₹500 Cash save hua'); const d = await today(); assert.equal(d.count, 1); assert.equal(d.expected, 50000);
+  assert.ok(await p.evaluate(() => document.activeElement.name === 'amount' && document.activeElement.value === '')); await p.waitForSelector('.hero strong:text-is("₹500")');
   assert.match(await p.innerText('[data-pay=cash]'), /Galle mein/);
 });
 await step('UPI, Undo, empty amount, and carry to split', async () => {
-  await p.fill('#sale input', '7'); await p.click('[data-pay=upi]'); await p.waitForSelector('text=₹7 UPI save hua'); const d = await today(); assert.equal(d.saleUpi, 700); assert.equal(d.expected, 150000);
+  await p.fill('#sale input', '7'); await p.click('[data-pay=upi]'); await p.waitForSelector('text=₹7 UPI save hua'); const d = await today(); assert.equal(d.saleUpi, 700); assert.equal(d.expected, 50000);
   await p.click('.qlast button'); await p.waitForSelector('text=hata di'); assert.equal((await today()).count, 1);
   await p.waitForTimeout(1050); await p.click('[data-pay=cash]'); await p.waitForSelector('.qlast.bad'); await p.fill('#sale input', '9'); await p.click('#more'); assert.equal(await p.inputValue('#entry [name=amount]'), '9');
 });
@@ -56,11 +52,11 @@ await step('calculator is separate and can send its answer to the sale box, once
   for (const k of ['4', '5', '+', '3', '0', '×', '2', '=']) await p.click(`[data-k="${k}"]`); assert.equal(await p.innerText('#total'), '₹105'); assert.equal((await today()).count, 1);
   await p.click('#use'); await p.waitForSelector('#sale'); assert.equal(await p.inputValue('#sale input'), '105'); assert.match(await p.innerText('[data-pay=cash]'), /₹105/); assert.equal(await p.evaluate(() => location.hash), '#/home');
 });
-await step('UPI sale leaves the drawer alone', async () => { await add('sale', { amount: '500' }, 'upi'); await p.waitForTimeout(150); const d = await today(); assert.equal(d.expected, 150000); assert.equal(d.sales, 100000); });
+await step('UPI sale leaves the drawer alone', async () => { await add('sale', { amount: '500' }, 'upi'); await p.waitForTimeout(150); const d = await today(); assert.equal(d.expected, 50000); assert.equal(d.sales, 100000); });
 await step('udhaar sale needs a name, then creates the customer', async () => {
   await add('sale', { amount: '1000' }, 'credit'); await p.waitForSelector('text=Customer ka naam likhein.');
   await p.fill('[name=customer]', '<b>Ramesh</b> Kumar'); await p.fill('[name=mobile]', '9876543210'); await save(); await p.waitForTimeout(150);
-  const d = await today(); assert.equal(d.outstanding, 100000); assert.equal(d.expected, 150000); assert.equal(d.sales, 200000);
+  const d = await today(); assert.equal(d.outstanding, 100000); assert.equal(d.expected, 50000); assert.equal(d.sales, 200000);
 });
 await step('names are shown as text, never run as HTML', async () => { await nav('#/udhaar'); await p.waitForSelector('text=<b>Ramesh</b> Kumar'); assert.equal(await p.locator('main b b').count(), 0); });
 await step('split sale refuses a wrong total, accepts an exact one', async () => {
@@ -68,11 +64,11 @@ await step('split sale refuses a wrong total, accepts an exact one', async () =>
   await p.fill('[name=s_cash]', '200'); await p.fill('[name=s_credit]', '200'); await p.fill('[name=customer]', 'Sita');
   await save(); await p.waitForSelector('#toast.bad'); await p.waitForSelector('text=₹100 baaki hai'); await shot('split');
   await p.click('[data-rest=credit]'); await save(); await p.waitForTimeout(200);
-  const d = await today(); assert.equal(d.expected, 170000); assert.equal(d.outstanding, 130000);
+  const d = await today(); assert.equal(d.expected, 70000); assert.equal(d.outstanding, 130000);
 });
 await step('cash repayment ₹300, using the suggestion list', async () => {
   await nav('#/add/repay'); await p.fill('[name=customer]', 'rame'); await p.click('#sugg button'); await p.fill('[name=amount]', '300'); await shot('repay'); await save(); await p.waitForTimeout(150);
-  const d = await today(); assert.equal(d.expected, 200000); assert.equal(d.outstanding, 100000);
+  const d = await today(); assert.equal(d.expected, 100000); assert.equal(d.outstanding, 100000);
 });
 await step('same repayment again asks first', async () => {
   await add('repay', { customer: '<b>Ramesh</b> Kumar', amount: '300' }); await p.waitForSelector('text=dobara likh rahe'); await dlg('Nahi, cancel');
@@ -80,16 +76,16 @@ await step('same repayment again asks first', async () => {
 });
 await step('UPI repayment ₹300 leaves the drawer alone', async () => {
   await p.check('input[value=upi]', { force: true }); await save(); await dlg('Haan, alag payment'); await p.waitForTimeout(150);
-  const d = await today(); assert.equal(d.expected, 200000); assert.equal(d.outstanding, 70000);
+  const d = await today(); assert.equal(d.expected, 100000); assert.equal(d.outstanding, 70000);
 });
 await step('overpayment asks, then takes only what is owed', async () => {
   await add('repay', { customer: '<b>Ramesh</b> Kumar', amount: '1000' }); await p.waitForSelector('text=Baqaya se zyada paisa'); await dlg('Sirf ₹400 jama'); await p.waitForTimeout(150);
-  const d = await today(); assert.equal(d.outstanding, 30000); assert.equal(d.expected, 240000);
+  const d = await today(); assert.equal(d.outstanding, 30000); assert.equal(d.expected, 140000);
 });
 await step('supplier cash ₹1,000 / UPI ₹1,000, expense ₹200', async () => {
-  await add('supplier', { amount: '1000', supplier: 'Gupta Traders' }); await p.waitForTimeout(120); assert.equal((await today()).expected, 140000);
-  await add('supplier', { amount: '1000', supplier: 'gupta traders' }, 'upi'); await p.waitForTimeout(120); assert.equal((await today()).expected, 140000);
-  await nav('#/add/expense'); await p.fill('[name=amount]', '200'); await p.click('.chip:has-text("Chai")'); await shot('expense'); await save(); await p.waitForTimeout(120); assert.equal((await today()).expected, 120000);
+  await add('supplier', { amount: '1000', supplier: 'Gupta Traders' }); await p.waitForTimeout(120); assert.equal((await today()).expected, 40000);
+  await add('supplier', { amount: '1000', supplier: 'gupta traders' }, 'upi'); await p.waitForTimeout(120); assert.equal((await today()).expected, 40000);
+  await nav('#/add/expense'); await p.fill('[name=amount]', '200'); await p.click('.chip:has-text("Chai")'); await shot('expense'); await save(); await p.waitForTimeout(120); assert.equal((await today()).expected, 20000);
 });
 await step('double tap on Save makes one entry', async () => {
   const n = (await today()).total; await nav('#/add/sale'); await p.fill('[name=amount]', '10');
@@ -103,12 +99,12 @@ await step('deleting an udhaar that is already repaid is refused', async () => {
 });
 await step('supplier history joins both spellings', async () => { await nav('#/suppliers'); await p.click('text=Gupta Traders'); await p.waitForSelector('text=Kul diya'); assert.equal(await p.locator('.entry').count(), 2); });
 await step('close the galla: ₹50 short', async () => {
-  await nav('#/home'); await p.click('text=Galla band karein'); await p.fill('[name=actual]', '1150'); await p.waitForSelector('#diff:has-text("₹50 kam")'); await p.fill('#close [name=note]', 'chhutta'); await p.click('#close .primary'); await dlg('Haan, save'); await saved();
+  await nav('#/home'); await p.click('text=Galla band karein'); await p.fill('[name=actual]', '150'); await p.waitForSelector('#diff:has-text("₹50 kam")'); await p.fill('#close [name=note]', 'chhutta'); await p.click('#close .primary'); await dlg('Haan, save'); await saved();
   const d = await today(); assert.equal(d.diff, -5000); await shot('galla');
 });
 await step('editing a closed day warns, recalculates and stays flagged', async () => {
   await nav('#/txns'); await p.selectOption('#type', 'expense'); await p.click('.ebody'); await p.fill('[name=amount]', '150'); await save(); await p.waitForSelector('text=galla band ho chuka'); await dlg('Phir bhi save'); await p.waitForTimeout(200);
-  const d = await today(); assert.equal(d.expected, 125000); assert.equal(d.changedSinceClose, true); assert.equal(d.actual, 115000);
+  const d = await today(); assert.equal(d.expected, 25000); assert.equal(d.changedSinceClose, true); assert.equal(d.actual, 15000);
   await nav('#/audit'); await p.waitForSelector('text=Amount: ₹200 →'); await shot('audit'); await nav('#/txns'); await p.click('#clear');
 });
 await step('edit form opened without change saves nothing new', async () => {
@@ -121,9 +117,9 @@ await step('old entry: back-dated sale lands on the right day and month', async 
   const r = await p.evaluate(async () => { const s = await import('./js/store.js'), l = await import('./js/ledger.js'); return ['2026-01-31', '2026-02-01'].map((d) => l.periodReport(s.ledger(), d, d).total.sales); });
   assert.deepEqual(r, [70000, 0]);
 });
-await step('register shows opening and closing rows; filters work', async () => {
+await step('register shows closing rows; filters work', async () => {
   await nav('#/txns'); await shot('txns');
-  for (const [v, n] of [['opening', 1], ['closing', 1], ['udhaar', 2], ['repayment', 3], ['supplier', 2]]) { await p.selectOption('#type', v); assert.equal(await p.locator('.entry').count(), n, v); }
+  for (const [v, n] of [['closing', 1], ['udhaar', 2], ['repayment', 3], ['supplier', 2]]) { await p.selectOption('#type', v); assert.equal(await p.locator('.entry').count(), n, v); }
   await p.selectOption('#type', ''); await p.selectOption('#method', 'upi'); assert.equal(await p.locator('.entry').count(), 3); await p.click('#clear');
 });
 await step('customer khata and statuses', async () => { await nav('#/udhaar'); await p.click('.chip:has-text("Poora mila")'); await p.click('text=Ramesh'); await p.waitForSelector('text=Kul wapas mila'); await shot('customer'); await nav('#/udhaar'); await p.click('.chip:has-text("Sab")'); await shot('udhaar'); });

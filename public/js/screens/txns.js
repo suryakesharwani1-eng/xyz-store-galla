@@ -7,7 +7,7 @@ import { creditDelta } from '../ledger.js';
 import { removeTxn } from './forms.js';
 import { txnsCsv, download } from '../backup.js';
 
-const TYPE = { sale: 'Sale', supplier: 'Supplier', expense: 'Kharcha', repayment: 'Udhaar mila', oldcredit: 'Purana baqaya', opening: 'Opening cash', closing: 'Closing cash' };
+const TYPE = { sale: 'Sale', supplier: 'Supplier', expense: 'Kharcha', repayment: 'Udhaar mila', oldcredit: 'Purana baqaya', closing: 'Closing cash' };
 const tag = (t) => {
   const p = [];
   if (t.type === 'sale') { if (t.cash) p.push(['cash', 'Cash', t.cash]); if (t.upi) p.push(['upi', 'UPI', t.upi]); if (t.credit) p.push(['credit', 'Udhaar', t.credit]); }
@@ -19,10 +19,10 @@ const dir = (t) => (t.type === 'supplier' || t.type === 'expense' ? 'out' : t.ty
 
 export const entryRow = (t, { showDate, view } = {}) => {
   const who = view === 'credit' ? '' : t.supplier || t.category || store.customerName(t); // the khata page already shows the name
-  const day = t.type === 'opening' || t.type === 'closing';
+  const day = t.type === 'closing';
   const shown = view === 'credit' ? Math.abs(creditDelta(t)) : t.amount;
   return html`<div class="entry"><a class="ebody" href="${day ? `#/galla/${dayKey(t.at)}` : `#/edit/${t.id}`}">
-    <span><b>${who || TYPE[t.type]}</b><small>${showDate ? fmtDay(dayKey(t.at)) + ', ' : ''}${t.type === 'opening' ? '' : fmtTime(t.at)}${who ? ' · ' + TYPE[t.type] : ''}${t.note ? ' · ' + t.note : ''}</small><span class="tags">${view === 'credit' ? '' : tag(t)}</span></span>
+    <span><b>${who || TYPE[t.type]}</b><small>${showDate ? fmtDay(dayKey(t.at)) + ', ' : ''}${fmtTime(t.at)}${who ? ' · ' + TYPE[t.type] : ''}${t.note ? ' · ' + t.note : ''}</small><span class="tags">${view === 'credit' ? '' : tag(t)}</span></span>
     ${view === 'credit' ? html`<span class="amt ${t.type === 'repayment' ? 'in' : ''}">${t.type === 'repayment' ? '−' : '+'}${fmt(shown)}</span>` : amt(shown, dir(t))}</a>
     <button class="iconbtn del" data-del="${t.id}" aria-label="Delete ${who || TYPE[t.type]} ${fmt(t.amount)}">×</button></div>`;
 };
@@ -30,12 +30,12 @@ export function mountRows(root) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-del]'); if (!b) return;
     guard(b, async () => {
-      const m = b.dataset.del.match(/^(opening|closing)\/(.+)$/);
+      const m = b.dataset.del.match(/^closing\/(.+)$/);
       if (!m) { await removeTxn(store.get('txns', b.dataset.del)); return; }
-      const ok = await ask({ title: `${TYPE[m[1]]} hatayein?`, body: html`<p>${fmtDay(m[2])}. ${m[1] === 'closing' ? 'Is din ka galla phir se khul jayega.' : 'Opening pichhle din ki closing se maani jayegi.'} Purani value "Badlav ka record" mein rahegi.</p>`,
+      const ok = await ask({ title: `Closing cash hatayein?`, body: html`<p>${fmtDay(m[1])}. Is din ka galla phir se khul jayega. Purani value "Badlav ka record" mein rahegi.</p>`,
         buttons: [{ label: 'Nahi', value: false }, { label: 'Haan, hatayein', value: true, kind: 'danger' }] });
       if (!ok) return;
-      await (m[1] === 'closing' ? store.reopenDay(m[2]) : store.saveOpening(m[2], null));
+      await store.reopenDay(m[1]);
       toast('Hata diya');
     });
   });
@@ -49,7 +49,6 @@ export function filtered() {
   const l = store.ledger();
   const list = [...l.list];
   for (const d of l.days.values()) {
-    if (d.openingSrc === 'entered') list.push({ id: `opening/${d.key}`, type: 'opening', method: 'cash', amount: d.opening, at: dayStart(d.key), createdAt: 0 });
     if (d.closed) list.push({ id: `closing/${d.key}`, type: 'closing', method: 'cash', amount: d.actual, createdAt: Infinity,
       at: d.closedAt && dayKey(d.closedAt) === d.key ? d.closedAt : dayStart(addDays(d.key, 1)) - 1000, note: d.note });
   }
@@ -80,7 +79,7 @@ export function render() {
   const dated = flt.from || flt.to;
   return page('Entries', html`<div class="filters">
     <input type="search" id="q" placeholder="Naam, note ya amount khojein" value="${flt.q}" aria-label="Khojein">
-    <div class="two"><select id="type" aria-label="Type">${[['', 'Sab type'], ['sale', 'Sale'], ['supplier', 'Supplier payment'], ['expense', 'Kharcha'], ['udhaar', 'Udhaar diya'], ['repayment', 'Udhaar mila'], ['opening', 'Opening cash'], ['closing', 'Closing cash']].map(([v, l]) => opt(v, l, flt.type))}</select>
+    <div class="two"><select id="type" aria-label="Type">${[['', 'Sab type'], ['sale', 'Sale'], ['supplier', 'Supplier payment'], ['expense', 'Kharcha'], ['udhaar', 'Udhaar diya'], ['repayment', 'Udhaar mila'], ['closing', 'Closing cash']].map(([v, l]) => opt(v, l, flt.type))}</select>
     <select id="method" aria-label="Payment">${[['', 'Cash, UPI, Udhaar'], ['cash', 'Cash'], ['upi', 'UPI'], ['credit', 'Udhaar']].map(([v, l]) => opt(v, l, flt.method))}</select></div>
     <details ${dated ? 'open' : ''}><summary>Date se dekhein</summary><div class="two"><label class="field"><span>Kab se</span><input type="date" id="from" value="${flt.from}"></label><label class="field"><span>Kab tak</span><input type="date" id="to" value="${flt.to}"></label></div></details>
     <div class="btnrow"><a class="btn small" href="#/suppliers">${icon('truck')} Suppliers</a><button class="btn small" id="csv">CSV export</button><button class="btn small" id="clear">Filter hatayein</button></div></div>

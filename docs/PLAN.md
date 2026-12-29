@@ -18,8 +18,8 @@ Paisa hamesha poore **paise** mein (₹160.50 = 16050), taaki jod mein farak na 
 |---|---|
 | `txns` | `sale` {amount, cash, upi, credit}, `oldcredit`, `repayment`, `supplier`, `expense` |
 | `customers` | naam, mobile, note |
-| `days` | id = date. opening, actual, band karte waqt ka expected, note |
-| `audit` | har edit, delete, opening/closing badlav aur sync conflict: pehle aur baad |
+| `days` | id = date. actual, band karte waqt ka expected, note |
+| `audit` | har edit, delete, closing badlav aur sync conflict: pehle aur baad |
 | `settings` | dukan ka naam |
 | `outbox`, `meta` | sirf is phone ke: bhejne wali list, sync ka nishaan |
 
@@ -34,8 +34,8 @@ Forms: Sale, Udhaar diya, Udhaar mila, Supplier, Kharcha · Galla band · Purane
 
 ## Hisaab ke faisle
 
-- Opening na likhi ho to pichhle din ka gina hua cash. Galla band nahi hua tha to expected cash, "andaaza" likh kar.
-- Galla band karte waqt opening pakki ho jati hai. Baad mein entry badle to gina hua cash nahi badalta, nishaan dikhta hai.
+- Opening cash nahi hota. Har din sirf usi din ke cash se ginta hai. Purane record mein likhi opening save rehti hai par ginti nahi.
+- Galla band hone ke baad entry badle to gina hua cash nahi badalta, nishaan dikhta hai.
 - Baqaya kisi bhi din minus nahi ho sakta: repayment, purani date, edit aur delete sab par jaanch. Zyada paisa aaye to app poochta hai.
 - Usi din usi customer ka utna hi repayment dobara ho to app poochta hai.
 

@@ -35,8 +35,8 @@ export function addTo(sum, e) { for (const k in e) sum[k] = (sum[k] || 0) + e[k]
 export const cashIn = (s) => s.saleCash + s.repayCash;
 export const cashOut = (s) => s.supCash + s.expCash;
 /** The formula from the brief. UPI and unpaid udhaar never appear in it. */
-export const expectedCash = (opening, s) =>
-  opening + s.saleCash + s.repayCash - s.supCash - s.expCash;
+export const expectedCash = (s) =>
+  s.saleCash + s.repayCash - s.supCash - s.expCash;
 
 /** Udhaar movement of one entry: + given, − repaid. */
 export const creditDelta = (t) =>
@@ -76,7 +76,7 @@ export function customerSummary(entries) {
 /**
  * Build everything the screens need.
  * @param txns  array of live entries
- * @param days  Map dayKey -> {opening, actual, expectedAtClose, closedAt, note}
+ * @param days  Map dayKey -> {actual, expectedAtClose, closedAt, note}
  */
 export function buildLedger(txns, days) {
   const list = [...txns].sort(byTime);
@@ -94,25 +94,12 @@ export function buildLedger(txns, days) {
     }
   }
 
-  const keys = [...new Set([...sums.keys(), ...days.keys()])].sort();
+  const keys = [...new Set([...sums.keys(), ...[...days.keys()].filter((k) => days.get(k).actual != null)])].sort();
   const views = new Map();
-  const carries = [];                 // what each day hands to the next one
-  let carry = null;
-  for (const k of keys) {
-    const v = makeDay(k, sums.get(k), days.get(k), carry);
-    views.set(k, v);
-    if (v.actual != null) carry = { amount: v.actual, src: 'closing', from: k };
-    else if (v.openingSrc !== 'none') carry = { amount: v.expected, src: 'estimate', from: k };
-    carries.push([k, carry]);
-  }
+  for (const k of keys) views.set(k, makeDay(k, sums.get(k), days.get(k)));
 
   /** Any day, including one with no entries yet. */
-  function day(k) {
-    if (views.has(k)) return views.get(k);
-    let c = null;
-    for (const [ck, cv] of carries) { if (ck < k) c = cv; else break; }
-    return makeDay(k, null, null, c);
-  }
+  const day = (k) => views.get(k) || makeDay(k, null, null);
 
   const customers = new Map();
   let outstanding = 0;
@@ -124,23 +111,21 @@ export function buildLedger(txns, days) {
   return { list, days: views, dayKeys: keys, day, customers, outstanding };
 }
 
-function makeDay(key, sum, rec, carry) {
+function makeDay(key, sum, rec) {
   const s = sum || { ...ZERO };
-  const entered = rec?.opening != null;
-  const opening = entered ? rec.opening : carry ? carry.amount : 0;
-  const expected = expectedCash(opening, s);
+  const expected = expectedCash(s);
   const actual = rec?.actual ?? null;
+  // Days closed before opening cash was removed have it inside their saved figure.
+  const expectedAtClose = rec?.expectedAtClose == null ? null : rec.expectedAtClose - (rec.opening ?? 0);
   return {
-    key, ...s, opening,
-    openingSrc: entered ? 'entered' : carry ? carry.src : 'none',
-    suggested: carry,                 // {amount, src, from} or null
+    key, ...s,
     cashIn: cashIn(s), cashOut: cashOut(s), expected, actual,
     diff: actual == null ? null : actual - expected,
     closed: actual != null,
     closedAt: rec?.closedAt ?? null, note: rec?.note || '',
     // Figures moved after the galla was closed: say so, never hide it.
-    changedSinceClose: actual != null && rec.expectedAtClose != null && rec.expectedAtClose !== expected,
-    expectedAtClose: rec?.expectedAtClose ?? null,
+    changedSinceClose: actual != null && expectedAtClose != null && expectedAtClose !== expected,
+    expectedAtClose,
   };
 }
 

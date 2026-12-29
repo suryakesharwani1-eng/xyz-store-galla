@@ -209,6 +209,7 @@ export async function deleteCustomer(id) {
 }
 
 const okMoney = (n) => Number.isSafeInteger(n) && n >= 0 && n <= MAX_PAISE;
+// `opening` is no longer used; it stays in the record so old backups and phones still match.
 const emptyDay = (key) => ({ id: key, opening: null, actual: null, expectedAtClose: null, closedAt: null, note: '' });
 async function saveDay(key, patch, action) {
   const prev = get('days', key);
@@ -216,21 +217,11 @@ async function saveDay(key, patch, action) {
   await commit([{ entity: 'days', rec }],
     [{ action, entity: 'days', refId: key, before: prev ? content(prev) : null, after: content(rec) }]);
 }
-export async function saveOpening(key, opening) {
-  // null = forget the typed figure and go back to the previous day's closing
-  if (opening !== null && !okMoney(opening)) throw new UserError('Opening cash sahi likhein.');
-  if (key > dayKey()) throw new UserError('Aage ki date nahi chalegi.');
-  if (get('days', key)?.opening === opening) return;
-  await saveDay(key, { opening }, 'opening');
-}
-/** Closing also freezes the opening figure, so later edits elsewhere cannot shift it quietly. */
-export async function closeDay(key, { opening, actual, note }) {
-  if (!okMoney(opening)) throw new UserError('Opening cash sahi likhein.');
+export async function closeDay(key, { actual, note }) {
   if (!okMoney(actual)) throw new UserError('Gina hua cash sahi likhein.');
   if (key > dayKey()) throw new UserError('Aage ki date ka galla band nahi ho sakta.');
   const v = ledger().day(key);
-  const expected = opening + v.cashIn - v.cashOut;
-  await saveDay(key, { opening, actual, note: note || '', expectedAtClose: expected, closedAt: Date.now() },
+  await saveDay(key, { opening: null, actual, note: note || '', expectedAtClose: v.expected, closedAt: Date.now() },
     v.closed ? 'reclose' : 'close');
 }
 export const reopenDay = (key) =>

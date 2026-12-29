@@ -1,4 +1,4 @@
-import { html, $, page, icon, amt, ask, guard, go } from '../ui.js';
+import { html, $, page, icon, amt, signed, ask, guard, go } from '../ui.js';
 import * as store from '../store.js';
 import { fmt, plain, parseRupees } from '../money.js';
 import { dayKey, addDays, fmtDay } from '../time.js';
@@ -7,12 +7,11 @@ export const row = (label, value, { dir, sub, href, strong } = {}) => html`<${hr
 
 /** The cash formula, line by line. Also used on the closing screen. */
 export const cashLines = (d) => html`
-  ${row('Opening cash', d.opening)}
   ${row('Cash sale', d.saleCash, { dir: 'in' })}
   ${row('Udhaar wapas (cash)', d.repayCash, { dir: 'in' })}
   ${row('Supplier ko cash', d.supCash, { dir: 'out' })}
   ${row('Kharcha cash', d.expCash, { dir: 'out' })}
-  ${row('Galle mein hona chahiye', d.expected, { strong: true })}`;
+  ${row('Aaj ka cash hona chahiye', d.expected, { strong: true })}`;
 export const diffText = (n) => (n === 0 ? 'Barabar' : n < 0 ? `${fmt(-n)} kam` : `${fmt(n)} zyada`);
 export const diffTag = (n) => html`<span class="tag ${n === 0 ? 'good' : n < 0 ? 'bad' : 'warn'}">${diffText(n)}</span>`;
 
@@ -22,14 +21,12 @@ function rest() {
   const openDay = l.dayKeys.filter((k) => k < today && k >= addDays(today, -7) && !l.days.get(k).closed && l.days.get(k).count > 0).at(-1);
   const act = (href, ic, label, cls) => html`<a class="act ${cls}" href="${href}">${icon(ic)}<span>${label}</span></a>`;
   const notes = [];
-  if (d.openingSrc === 'none') notes.push(html`<a class="note" href="#/galla/${today}"><b>Opening cash likhein</b> Aaj subah galle mein kitna cash tha?</a>`);
-  else if (d.openingSrc !== 'entered') notes.push(html`<a class="note" href="#/galla/${today}"><b>Opening cash ${fmt(d.opening)} maana hai</b> ${d.openingSrc === 'closing' ? `${fmtDay(d.suggested.from)} ki closing se.` : `${fmtDay(d.suggested.from)} ka galla band nahi hua tha, isliye andaaza hai.`} Badalna ho to touch karein.</a>`);
   if (openDay) notes.push(html`<a class="note" href="#/galla/${openDay}"><b>${fmtDay(openDay)} ka galla band nahi hua</b> Abhi band karein</a>`);
-  if (d.expected < 0) notes.push(html`<div class="note bad"><b>Galla minus mein dikh raha hai</b> Opening cash ya koi cash entry chhoot gayi hai.</div>`);
+  if (d.expected < 0) notes.push(html`<div class="note bad"><b>Galla minus mein dikh raha hai</b> Aaj jitna cash aaya, usse zyada gaya. Koi cash entry chhooti ho to likhein.</div>`);
   if (d.changedSinceClose) notes.push(html`<a class="note" href="#/galla/${today}"><b>Galla band hone ke baad entry badli hai</b> Dobara ginkar check karein</a>`);
   return html`
-    <section class="hero"><p>${fmtDay(today, { weekday: true })} · Galle mein cash hona chahiye</p><strong>${fmt(d.expected)}</strong>
-      <div><span>Aaya <b>+${fmt(d.cashIn)}</b></span><span>Gaya <b>−${fmt(d.cashOut)}</b></span><span>${d.closed ? html`Gina <b>${fmt(d.actual)}</b>` : 'Galla khula hai'}</span></div></section>
+    <section class="hero"><p>${fmtDay(today, { weekday: true })} · Aaj ka cash hona chahiye</p><strong>${fmt(d.expected)}</strong>
+      <div><span>Aaya <b>${signed('+', d.cashIn)}</b></span><span>Gaya <b>${signed('−', d.cashOut)}</b></span><span>${d.closed ? html`Gina <b>${fmt(d.actual)}</b>` : 'Galla khula hai'}</span></div></section>
     <nav class="acts" aria-label="Nayi entry">
       ${act('#/add/udhaar', 'book', 'Udhaar diya', '')}${act('#/add/repay', 'down', 'Udhaar mila', 'in')}
       ${act('#/add/supplier', 'truck', 'Supplier ko diya', 'out')}${act('#/add/expense', 'receipt', 'Kharcha', 'out')}
