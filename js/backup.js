@@ -100,7 +100,7 @@ export function csv(rows) {
 }
 const rs = (p) => (p == null ? '' : Number(plain(p)));
 
-export const TYPE_LABEL = { sale: 'Sale', oldcredit: 'Old udhaar balance', repayment: 'Udhaar repayment', supplier: 'Supplier payment', expense: 'Expense', opening: 'Opening cash', closing: 'Closing cash' };
+export const TYPE_LABEL = { sale: 'Sale', oldcredit: 'Old udhaar balance', repayment: 'Udhaar repayment', supplier: 'Supplier payment', expense: 'Expense', closing: 'Closing cash' };
 
 export function txnsCsv(list) {
   return csv([
@@ -132,8 +132,8 @@ export function reportCsv(r) {
     ['Last recorded closing cash', rs(r.lastClosed?.actual), r.lastClosed?.key || 'none'],
     ['Outstanding udhaar at end', rs(r.outstandingAtEnd)], ['Number of transactions', t.count],
     [],
-    ['Date', 'Opening cash', 'Sales', 'Cash sales', 'UPI sales', 'Udhaar given', 'Udhaar repaid cash', 'Udhaar repaid UPI', 'Supplier cash', 'Supplier UPI', 'Expense cash', 'Expense UPI', 'Expected closing', 'Actual closing', 'Difference', 'Changed after closing', 'Transactions', 'Closing note'],
-    ...r.days.map((d) => [d.key, d.openingSrc === 'none' ? '' : rs(d.opening), rs(d.sales), rs(d.saleCash), rs(d.saleUpi), rs(d.saleCredit), rs(d.repayCash), rs(d.repayUpi), rs(d.supCash), rs(d.supUpi), rs(d.expCash), rs(d.expUpi), rs(d.expected), rs(d.actual), rs(d.diff), d.changedSinceClose ? 'Yes' : '', d.count, d.note]),
+    ['Date', 'Sales', 'Cash sales', 'UPI sales', 'Udhaar given', 'Udhaar repaid cash', 'Udhaar repaid UPI', 'Supplier cash', 'Supplier UPI', 'Expense cash', 'Expense UPI', 'Expected closing', 'Actual closing', 'Difference', 'Changed after closing', 'Transactions', 'Closing note'],
+    ...r.days.map((d) => [d.key, rs(d.sales), rs(d.saleCash), rs(d.saleUpi), rs(d.saleCredit), rs(d.repayCash), rs(d.repayUpi), rs(d.supCash), rs(d.supUpi), rs(d.expCash), rs(d.expUpi), rs(d.expected), rs(d.actual), rs(d.diff), d.changedSinceClose ? 'Yes' : '', d.count, d.note]),
     [], ['Expense category', 'Cash', 'UPI', 'Total'], ...r.categories.map((c) => [c.name, rs(c.cash), rs(c.upi), rs(c.total)]),
     [], ['Supplier', 'Cash', 'UPI', 'Total'], ...r.suppliers.map((c) => [c.name, rs(c.cash), rs(c.upi), rs(c.total)]),
   ]);

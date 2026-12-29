@@ -1,4 +1,4 @@
-import { html, $, page, empty, toast } from '../ui.js';
+import { html, $, page, empty, toast, signed } from '../ui.js';
 import * as store from '../store.js';
 import { fmt } from '../money.js';
 import { dayKey, addDays, monthRange, fmtMonth, fmtDay } from '../time.js';
@@ -35,7 +35,7 @@ export function render() {
       ${mode === 'month' ? html`<div class="two"><select id="m" aria-label="Mahina">${months.map((m) => html`<option value="${m}" ${ym.endsWith('-' + m) ? 'selected' : ''}>${fmtMonth('2000-' + m).slice(0, 3)}</option>`)}</select><select id="y" aria-label="Saal">${years.map((y) => html`<option ${ym.startsWith(String(y)) ? 'selected' : ''}>${y}</option>`)}</select></div>`
       : html`<div class="two"><label class="field"><span>Kab se</span><input type="date" id="from" value="${a}"></label><label class="field"><span>Kab tak</span><input type="date" id="to" value="${b}"></label></div>`}</div>
     ${!r.days.length ? empty(`${label}: koi entry nahi`, 'Doosra mahina ya date chunein.') : html`
-    <section class="hero"><p>${label} ki total sale</p><strong>${fmt(t.sales)}</strong><div><span>Cash aaya <b>+${fmt(r.cashIn)}</b></span><span>Cash gaya <b>−${fmt(r.cashOut)}</b></span></div></section>
+    <section class="hero"><p>${label} ki total sale</p><strong>${fmt(t.sales)}</strong><div><span>Cash aaya <b>${signed('+', r.cashIn)}</b></span><span>Cash gaya <b>${signed('−', r.cashOut)}</b></span></div></section>
     <p class="hint">Sale, cash aur munafa alag cheezein hain. Sale mein udhaar bhi hai, cash mein nahi. Munafa (profit) ye app nahi nikalta.</p>
     <h2>Bikri</h2><section class="card">${row('Cash sale', t.saleCash, { dir: 'in' })}${row('UPI sale', t.saleUpi, { dir: 'in' })}${row('Udhaar sale', t.saleCredit)}${row('Total sale', t.sales, { strong: true })}</section>
     <h2>Udhaar</h2><section class="card">${row('Udhaar diya', t.saleCredit)}${t.oldCredit ? row('Purana baqaya joda', t.oldCredit, { sub: 'Sale mein nahi ginta' }) : ''}${row('Wapas mila, cash', t.repayCash, { dir: 'in' })}${row('Wapas mila, UPI', t.repayUpi, { dir: 'in' })}${row(`${fmtDay(b)} tak baqaya`, r.outstandingAtEnd, { strong: true })}</section>
