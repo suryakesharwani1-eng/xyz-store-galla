@@ -41,9 +41,10 @@ await step('opening cash ₹1,000', async () => {
   assert.equal((await today()).expected, 100000);
 });
 await step('sale on Home: type, one tap on CASH; double tap saves once; keyboard stays', async () => {
-  await nav('#/home'); await p.fill('#sale input', '500'); await shot('sale');
+  await nav('#/home'); await p.fill('#sale input', '1500'); assert.match(await p.innerText('[data-pay=upi]'), /₹1,500/); await p.fill('#sale input', '500'); assert.match(await p.innerText('[data-pay=cash]'), /₹500/); await shot('sale');
   await p.click('[data-pay=cash]', { clickCount: 2 }); await p.waitForSelector('text=₹500 Cash save hua'); const d = await today(); assert.equal(d.count, 1); assert.equal(d.expected, 150000);
   assert.ok(await p.evaluate(() => document.activeElement.name === 'amount' && document.activeElement.value === '')); await p.waitForSelector('.hero:has-text("₹1,500")');
+  assert.match(await p.innerText('[data-pay=cash]'), /Galle mein/);
 });
 await step('UPI, Undo, empty amount, and carry to split', async () => {
   await p.fill('#sale input', '7'); await p.click('[data-pay=upi]'); await p.waitForSelector('text=₹7 UPI save hua'); const d = await today(); assert.equal(d.saleUpi, 700); assert.equal(d.expected, 150000);
@@ -53,7 +54,7 @@ await step('UPI, Undo, empty amount, and carry to split', async () => {
 await step('calculator is separate and can send its answer to the sale box, once', async () => {
   await nav('#/home'); await p.click('text=Calculator'); await p.waitForSelector('#use');
   for (const k of ['4', '5', '+', '3', '0', '×', '2', '=']) await p.click(`[data-k="${k}"]`); assert.equal(await p.innerText('#total'), '₹105'); assert.equal((await today()).count, 1);
-  await p.click('#use'); await p.waitForSelector('#sale'); assert.equal(await p.inputValue('#sale input'), '105'); assert.equal(await p.evaluate(() => location.hash), '#/home');
+  await p.click('#use'); await p.waitForSelector('#sale'); assert.equal(await p.inputValue('#sale input'), '105'); assert.match(await p.innerText('[data-pay=cash]'), /₹105/); assert.equal(await p.evaluate(() => location.hash), '#/home');
 });
 await step('UPI sale leaves the drawer alone', async () => { await add('sale', { amount: '500' }, 'upi'); await p.waitForTimeout(150); const d = await today(); assert.equal(d.expected, 150000); assert.equal(d.sales, 100000); });
 await step('udhaar sale needs a name, then creates the customer', async () => {

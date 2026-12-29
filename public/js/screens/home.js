@@ -51,11 +51,13 @@ function rest() {
       ${row('Aaj ki entries', html`<b>${d.count}</b>`, { href: '#/txns' })}</section>`;
 }
 
-const HINT = 'Amount likhein, phir CASH ya UPI dabayein';
+const HINT = 'Amount likhein, phir CASH ya UPI';
+const GOES = { cash: 'Galle mein', upi: 'Bank mein' };
+const payBtn = (how, ic, label, cls) => html`<button type="button" class="btn ${cls}" data-pay="${how}"><span>${icon(ic)}${label}</span><small>${GOES[how]}</small></button>`;
 export const render = () => page(store.shopName(), html`
   <form class="salebox" id="sale" novalidate>
     <label class="bigamt"><span>Sale ka amount</span><div><i>₹</i><input name="amount" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="14"></div></label>
-    <div class="qsave"><button type="button" class="btn green" data-pay="cash">CASH</button><button type="button" class="btn upi" data-pay="upi">UPI</button></div>
+    <div class="qsave">${payBtn('cash', 'cash', 'CASH', 'green')}${payBtn('upi', 'phone', 'UPI', 'upi')}</div>
     <div class="qlast" id="last" role="status"><span>${HINT}</span></div>
     <button type="button" class="linkbtn" id="more">Udhaar ya split sale</button>
   </form><div id="rest">${rest()}</div>`);
@@ -64,12 +66,21 @@ export const update = (root) => { $('#rest', root).innerHTML = rest(); };
 export function mount(root, preset) {
   const form = $('#sale', root), input = form.elements.amount, last = $('#last', root);
   let savedAt = 0;
+  /** The buttons show the exact amount one tap will save. */
+  const setAmount = (text) => {
+    input.value = text;
+    paint();
+  };
+  const paint = () => {
+    const v = parseRupees(input.value);
+    for (const b of form.querySelectorAll('[data-pay]')) $('small', b).textContent = v ? fmt(v) : GOES[b.dataset.pay];
+  };
   if (preset) { // answer sent from the calculator; drop it from the address so it can never refill itself
-    if (parseRupees(preset)) input.value = preset;
+    if (parseRupees(preset)) setAmount(preset);
     history.replaceState(history.state, '', '#/home');
   }
   const say = (text, cls = '') => { last.className = 'qlast ' + cls; last.innerHTML = html`<span>${text}</span>`; };
-  input.oninput = () => { if (last.classList.contains('bad')) say(HINT); };
+  input.oninput = () => { paint(); if (last.classList.contains('bad')) say(HINT); };
   form.onsubmit = (e) => { e.preventDefault(); say('Ab CASH ya UPI dabayein'); };
   $('#more', root).onclick = () => { const v = parseRupees(input.value); go('#/add/sale' + (v ? '//' + plain(v) : '')); };
   const bar = $('.qsave', root);
@@ -80,18 +91,18 @@ export function mount(root, preset) {
     guard(null, async () => {
       const typed = input.value, v = parseRupees(typed);
       if (!v) { say('Pehle sahi amount likhein, jaise 160 ya 160.50', 'bad'); input.focus(); return; }
-      input.value = ''; savedAt = Date.now(); // cleared at once: a double tap cannot save twice
+      setAmount(''); savedAt = Date.now(); // cleared at once: a double tap cannot save twice
       try {
         if (store.ledger().day(dayKey()).closed && !await ask({
           title: 'Aaj ka galla band ho chuka hai', body: html`<p>${fmt(v)} ki sale se aaj ka hisaab badal jayega.</p>`,
           buttons: [{ label: 'Wapas', value: false }, { label: 'Phir bhi save karein', value: true, kind: 'primary' }],
-        })) { input.value = typed; return; }
+        })) { setAmount(typed); return; }
         const id = store.newId();
         await store.saveTxn({ id, type: 'sale', amount: v, cash: how === 'cash' ? v : 0, upi: how === 'upi' ? v : 0, credit: 0, at: Date.now(), note: '' });
-        last.className = 'qlast ok';
+        last.className = 'qlast ok ' + how;
         last.innerHTML = html`<b>✓ ${fmt(v)} ${how === 'cash' ? 'Cash' : 'UPI'} save hua</b><button type="button">Undo</button>`;
         $('button', last).onclick = (ev) => guard(ev.target, async () => { await store.deleteTxn(id); say(`${fmt(v)} ki entry hata di`); });
-      } catch (err) { input.value ||= typed; throw err; }
+      } catch (err) { if (!input.value) setAmount(typed); throw err; }
     });
   };
 }
